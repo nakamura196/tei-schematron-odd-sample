@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="https://www.tei-c.org/release/xml/tei/custom/schema/relaxng/tei_odds.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0"
+     xmlns:sch="http://purl.oclc.org/dsdl/schematron">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt>
+        <title>書簡コーパス用 ODD カスタマイゼーション（Schematron 入り）</title>
+      </titleStmt>
+      <publicationStmt>
+        <p>サンプル。ライセンスは CC0。</p>
+      </publicationStmt>
+      <sourceDesc>
+        <p>ゼロから作成。</p>
+      </sourceDesc>
+    </fileDesc>
+  </teiHeader>
+  <text>
+    <body>
+      <div>
+        <head>書簡コーパスのスキーマ</head>
+        <p>TEI P5 の一部モジュールに、RELAX NG では表現できない規則を Schematron
+        で追加したカスタマイゼーション。</p>
+
+        <schemaSpec ident="letters" start="TEI" prefix="tei_"
+                    docLang="ja" targetLang="ja">
+
+          <!-- Schematron を使うことと、XPath のバージョン（query binding）を宣言する。
+               ここを xslt2 にしておくと matches() などの XPath 2.0 関数が使える。 -->
+          <constraintDecl scheme="schematron" queryBinding="xslt2"/>
+
+          <moduleRef key="tei"/>
+          <moduleRef key="core"/>
+          <moduleRef key="header"/>
+          <moduleRef key="textstructure"/>
+          <moduleRef key="namesdates"/>
+          <!-- <particDesc>（人物一覧をヘッダに置く箱）は corpus モジュール。
+               namesdates だけ入れても <listPerson> は置き場所がないので注意。 -->
+          <moduleRef key="corpus"/>
+
+          <!-- ================================================================
+               (1) & (2) 要素固有の制約は elementSpec の中に置く
+               ================================================================ -->
+          <elementSpec ident="persName" module="namesdates" mode="change">
+
+            <!-- (1) assert: 本文中の人名には必ず典拠参照を付ける。
+                 RELAX NG でも @ref を必須にはできるが、「本文中のものだけ」
+                 という条件は付けられない。 -->
+            <constraintSpec ident="persName-needs-ref" scheme="schematron" mode="add">
+              <desc>本文中の &lt;persName> には @ref が必要。</desc>
+              <constraint>
+                <sch:rule context="tei:body//tei:persName">
+                  <sch:assert test="@ref"
+                    >本文中の &lt;persName> には @ref（人物典拠への参照）が必要です。対象:
+                    「<sch:value-of select="normalize-space(.)"/>」</sch:assert>
+                </sch:rule>
+              </constraint>
+            </constraintSpec>
+
+            <!-- (2) 参照整合性。<sch:let> で変数を作り、value-of でエラーに値を埋め込む。
+                 RELAX NG には文書内の他の場所を見る手段が一切ないので、これは
+                 Schematron でしか書けない。 -->
+            <constraintSpec ident="persName-ref-resolves" scheme="schematron" mode="add">
+              <desc>@ref="#foo" は同一文書内の &lt;person xml:id="foo"> を指していること。</desc>
+              <constraint>
+                <sch:rule context="tei:persName[starts-with(@ref, '#')]">
+                  <sch:let name="target" value="substring-after(@ref, '#')"/>
+                  <sch:assert test="//tei:person[@xml:id eq $target]"
+                    >@ref の参照先が見つかりません: <sch:value-of select="@ref"/>
+                    （&lt;particDesc> に xml:id="<sch:value-of select="$target"/>" の
+                    &lt;person> を追加してください）</sch:assert>
+                </sch:rule>
+              </constraint>
+            </constraintSpec>
+          </elementSpec>
+
+          <!-- ================================================================
+               (3) report: 「あってはならない形」を書く。assert の否定形。
+               ================================================================ -->
+          <elementSpec ident="pb" module="core" mode="change">
+            <constraintSpec ident="pb-not-first-in-div" scheme="schematron" mode="add">
+              <desc>&lt;pb> を &lt;div> の先頭に置かない（改丁と章開始の二重表現を避ける）。</desc>
+              <constraint>
+                <sch:rule context="tei:pb">
+                  <sch:report test="parent::tei:div and not(preceding-sibling::*)"
+                    >&lt;pb> が &lt;div> の先頭にあります。&lt;div> の直前に移動してください。
+                    （n=<sch:value-of select="@n"/>）</sch:report>
+                </sch:rule>
+              </constraint>
+            </constraintSpec>
+          </elementSpec>
+
+          <!-- ================================================================
+               (4) & (5) 文書全体にかかる制約は schemaSpec 直下に置く
+               ================================================================ -->
+
+          <!-- (4) 正規表現。queryBinding="xslt2" なので matches() が使える。 -->
+          <constraintSpec ident="isbn-format" scheme="schematron">
+            <desc>&lt;idno type="ISBN"> はハイフン入り 13 桁 ISBN であること。</desc>
+            <constraint>
+              <sch:rule context="tei:idno[@type eq 'ISBN']">
+                <sch:assert test="matches(normalize-space(.), '^97[89]-\d{1,5}-\d{1,7}-\d{1,7}-\d$')"
+                  >ISBN の書式が不正です: 「<sch:value-of select="normalize-space(.)"/>」
+                  期待する形式: 978-4-12-345678-9</sch:assert>
+              </sch:rule>
+            </constraint>
+          </constraintSpec>
+
+          <!-- (5) 値どうしの関係。RELAX NG は「@from が @to 以下」を書けない。 -->
+          <constraintSpec ident="date-range-order" scheme="schematron">
+            <desc>@from は @to より後であってはならない。</desc>
+            <constraint>
+              <sch:rule context="tei:date[@from][@to]">
+                <sch:assert test="xs:date(@from) le xs:date(@to)"
+                  >日付の前後が逆です: @from=<sch:value-of select="@from"/> /
+                  @to=<sch:value-of select="@to"/></sch:assert>
+              </sch:rule>
+            </constraint>
+          </constraintSpec>
+
+        </schemaSpec>
+      </div>
+    </body>
+  </text>
+</TEI>

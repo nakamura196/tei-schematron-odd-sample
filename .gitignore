@@ -1,0 +1,4 @@
+# 生成物とダウンロードしたツール類はコミットしない。
+# scripts/setup-tools.zsh と scripts/build-schema.zsh で再現できる。
+build/
+tools/

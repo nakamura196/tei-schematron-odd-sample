@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="../build/letters.rng" type="application/xml"
+            schematypens="http://relaxng.org/ns/structure/1.0"?>
+<?xml-model href="../build/letters.sch" type="application/xml"
+            schematypens="http://purl.oclc.org/dsdl/schematron"?>
+<!--
+  このファイルは RELAX NG では「妥当」だが、Schematron では 5 か所違反する。
+  RELAX NG と Schematron の守備範囲の違いを見るためのサンプル。
+-->
+<TEI xmlns="http://www.tei-c.org/ns/1.0" xml:lang="ja">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt>
+        <title>書簡サンプル（規則を破る版）</title>
+      </titleStmt>
+      <publicationStmt>
+        <p>サンプルデータ。CC0。</p>
+      </publicationStmt>
+      <sourceDesc>
+        <bibl>
+          <title>架空書簡集</title>
+          <!-- 違反(4): ISBN-10 形式。RELAX NG 的には単なる文字列なので通る。 -->
+          <idno type="ISBN">4-12-345678-X</idno>
+        </bibl>
+      </sourceDesc>
+    </fileDesc>
+    <profileDesc>
+      <creation>
+        <!-- 違反(5): from が to より後。どちらも正しい日付なので RELAX NG は通す。 -->
+        <date from="1911-12-31" to="1911-01-01">明治44年</date>
+      </creation>
+      <particDesc>
+        <listPerson>
+          <person xml:id="mori">
+            <persName>森鴎外</persName>
+          </person>
+        </listPerson>
+      </particDesc>
+    </profileDesc>
+  </teiHeader>
+  <text>
+    <body>
+      <div type="letter">
+        <!-- 違反(3): pb が div の先頭にある。 -->
+        <pb n="1"/>
+        <opener>
+          <salute>拝啓</salute>
+        </opener>
+        <!-- 違反(1): 本文中の persName に @ref がない。 -->
+        <p>先日は<persName>正岡子規</persName>君のご紹介を賜り、
+        誠にありがたく存じます。</p>
+        <!-- 違反(2): @ref の参照先 #soseki が particDesc に存在しない。 -->
+        <p><persName ref="#soseki">夏目漱石</persName>君にもよろしくお伝えください。</p>
+        <closer>
+          <signed>
+            <persName ref="#mori">森鴎外</persName>
+          </signed>
+        </closer>
+      </div>
+    </body>
+  </text>
+</TEI>

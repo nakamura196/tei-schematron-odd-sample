@@ -1,0 +1,27 @@
+{
+  // .odd は XML として扱う（TEI の ODD ファイルは拡張子が .odd だが中身は TEI/XML）
+  "files.associations": {
+    "*.odd": "xml"
+  },
+
+  // ODD 自身を TEI の ODD スキーマで検証する。
+  // data/*.xml 側は各ファイル冒頭の <?xml-model?> で自動的にスキーマが決まるので
+  // ここでの指定は不要。
+  "xml.fileAssociations": [
+    {
+      "pattern": "odd/**.odd",
+      "systemId": "https://www.tei-c.org/release/xml/tei/custom/schema/relaxng/tei_odds.rng"
+    }
+  ],
+
+  // 生成物はエディタの検索・エクスプローラから隠す（2MB の compiled ODD が邪魔なので）
+  "files.exclude": {
+    "build": true,
+    "tools": true
+  },
+
+  "[xml]": {
+    "editor.tabSize": 2,
+    "editor.insertSpaces": true
+  }
+}

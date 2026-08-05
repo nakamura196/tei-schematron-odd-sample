@@ -1,0 +1,63 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "TEI: スキーマ生成 (ODD → RNG + SCH)",
+      "type": "shell",
+      "command": "./scripts/build-schema.zsh",
+      "group": "build",
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "TEI: 開いているファイルを検証",
+      "type": "shell",
+      "command": "./scripts/validate.zsh '${relativeFile}'",
+      "group": { "kind": "test", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true },
+      "problemMatcher": {
+        "owner": "tei",
+        "source": "jing / SchXslt2",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(/.+?):(\\d+):(\\d+):\\s+(error|warning|fatal):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5
+        }
+      }
+    },
+    {
+      "label": "TEI: data/ をすべて検証",
+      "type": "shell",
+      "command": "./scripts/validate.zsh",
+      "group": "test",
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true },
+      "problemMatcher": {
+        "owner": "tei",
+        "source": "jing / SchXslt2",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(/.+?):(\\d+):(\\d+):\\s+(error|warning|fatal):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5
+        }
+      }
+    },
+    {
+      "label": "TEI: 生成してから検証",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "TEI: スキーマ生成 (ODD → RNG + SCH)",
+        "TEI: data/ をすべて検証"
+      ],
+      "group": "test",
+      "problemMatcher": []
+    }
+  ]
+}

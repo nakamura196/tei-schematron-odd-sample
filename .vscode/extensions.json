@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    // LemMinX ベース。RELAX NG 検証と <?xml-model?> の解決に対応しているので、
+    // TEI 文書を開くだけで構造エラーが波線で出る。Schematron は非対応なので
+    // そちらはタスク (Cmd+Shift+B / Terminal > Run Task) で回す。
+    "redhat.vscode-xml"
+  ]
+}
